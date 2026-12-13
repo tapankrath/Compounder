@@ -386,7 +386,7 @@
 
     </div>
 
-    <!-- build 2026-11-23.2 -->
+    <!-- build 2026-12-13.1 -->
 
     <script>
         // ===================== ALLOCATOR =====================
@@ -1330,7 +1330,7 @@
             reqs.push(fetch(`https://raw.githubusercontent.com/${REPO.owner}/${REPO.repo}/main/options.json?t=${Date.now()}`, { cache: 'no-store' }));
             if (ghToken)
                 reqs.push(fetch(`${GH_API}/contents/options.json?ref=main&t=${Date.now()}`, { cache: 'no-store', headers: Object.assign(ghHeaders(), { 'Accept': 'application/vnd.github.raw' }) }));
-            return Promise.all(reqs.map(p => p.then(r => r.ok ? r.json() : null).catch(() => null)))
+            return Promise.all(reqs.map(p => p.then(r => r.ok ? r.text() : null).then(t => t ? JSON.parse(t.replace(/\bNaN\b|-?\bInfinity\b/g, 'null')) : null).catch(() => null)))
                 .then(list => {
                     const best = list.filter(j => j && j.tickers && j.updated)
                         .sort((a, b) => new Date(b.updated) - new Date(a.updated))[0];

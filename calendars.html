@@ -471,7 +471,7 @@ const CAL = (() => {
         const reqs = [fetch('options.json?t=' + Date.now(), { cache: 'no-store' }),
                       fetch(`https://raw.githubusercontent.com/${REPO.owner}/${REPO.repo}/main/options.json?t=${Date.now()}`, { cache: 'no-store' })];
         if (ghToken) reqs.push(fetch(`${GH_API}/contents/options.json?ref=main&t=${Date.now()}`, { cache: 'no-store', headers: Object.assign(ghHeaders(), { 'Accept': 'application/vnd.github.raw' }) }));
-        return Promise.all(reqs.map(p => p.then(r => r.ok ? r.json() : null).catch(() => null))).then(list => {
+        return Promise.all(reqs.map(p => p.then(r => r.ok ? r.text() : null).then(t => t ? JSON.parse(t.replace(/\bNaN\b|-?\bInfinity\b/g, 'null')) : null).catch(() => null))).then(list => {
             const best = list.filter(j => j && j.tickers && j.updated).sort((a, b) => new Date(b.updated) - new Date(a.updated))[0];
             if (best && (!LIVE || new Date(best.updated) > new Date(LIVE.updated))) { LIVE = best; render(); }
             else if (!LIVE) render();
