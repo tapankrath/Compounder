@@ -12,6 +12,7 @@ Also saves about a year of daily closes for each ticker's volatility index (VXN 
 VIX for SPY) so the Calendars page can tell whether volatility is high or low right now.
 """
 import json
+import math
 import sys
 import urllib.request
 from datetime import date, datetime, timezone
@@ -31,10 +32,19 @@ def keep_expiry(d, today):
     return dte <= ALL_EXPIRIES_UNTIL or d.weekday() == 4
 
 
+def num(x):
+    """A clean number: missing, NaN or infinite values (Yahoo sends NaN for missing bids) become 0."""
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return 0.0
+    return v if math.isfinite(v) else 0.0
+
+
 def row(k, bid, ask, last, iv, spot):
     if not (spot * LOW <= k <= spot * HIGH):
         return None
-    bid, ask, last, iv = (float(x or 0) for x in (bid, ask, last, iv))
+    bid, ask, last, iv = (num(x) for x in (bid, ask, last, iv))
     if bid <= 0 and ask <= 0 and last <= 0:
         return None
     return [round(k, 2), round(bid, 2), round(ask, 2), round(last, 2), round(iv, 4)]
@@ -140,7 +150,7 @@ def main():
             except Exception as e:
                 print(f"{name}: {fn.__name__} failed: {e}")
     with open(path, "w") as f:
-        json.dump(data, f, separators=(",", ":"))
+        json.dump(data, f, separators=(",", ":"), allow_nan=False)
     print("wrote", path)
 
 
